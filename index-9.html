@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>프랙탈 카오스 랩 — Fractal Healing Art</title>
+<style>
+  html,body{margin:0;height:100%;background:#070b18;color:#e9eefb;
+    font-family:-apple-system,BlinkMacSystemFont,"Noto Sans KR",sans-serif;
+    display:flex;align-items:center;justify-content:center;text-align:center;}
+  .box{padding:24px;}
+  a{color:#7ceeff;text-decoration:none;font-weight:700;}
+  p{font-size:13px;opacity:.72;margin-top:8px;}
+</style>
+</head>
+<body>
+<div class="box">
+  <div>✨ 최신 프랙탈 카오스 랩 여는 중…</div>
+  <p><a id="go" href="index-6%20%281%29.html">바로 열기</a></p>
+</div>
+<script>
+(function(){
+  var FALLBACK = 'index-6%20%281%29.html';
+  function toUrl(name){
+    return encodeURIComponent(name).replace(/\(/g,'%28').replace(/\)/g,'%29');
+  }
+  function go(name){
+    var u = name ? toUrl(name) : FALLBACK;
+    var a = document.getElementById('go');
+    if (a) a.href = u;
+    location.replace(u);
+  }
+  var ctrl = window.AbortController ? new AbortController() : null;
+  var t = ctrl ? setTimeout(function(){ ctrl.abort(); }, 4000) : null;
+  var opt = ctrl ? {signal: ctrl.signal} : {};
+  fetch('https://api.github.com/repos/wolf-73/fractal-art/commits?per_page=10', opt)
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(commits){
+      if (!Array.isArray(commits) || !commits.length) { go(null); return null; }
+      return fetch('https://api.github.com/repos/wolf-73/fractal-art/contents', opt)
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(files){
+          if (!Array.isArray(files)) { go(null); return; }
+          var big = {};
+          for (var i = 0; i < files.length; i++) {
+            var f = files[i];
+            if (f && f.name && f.name !== 'index.html' && /\.html$/i.test(f.name) && (f.size || 0) > 500000) {
+              big[f.name] = true;
+            }
+          }
+          function check(idx){
+            if (idx >= Math.min(commits.length, 6)) { go(null); return; }
+            fetch(commits[idx].url, opt)
+              .then(function(r){ return r.ok ? r.json() : null; })
+              .then(function(c){
+                var list = (c && Array.isArray(c.files)) ? c.files : [];
+                for (var j = 0; j < list.length; j++) {
+                  var nm = list[j] && list[j].filename;
+                  if (nm && big[nm] && list[j].status !== 'removed') {
+                    if (t) clearTimeout(t);
+                    go(nm);
+                    return;
+                  }
+                }
+                check(idx + 1);
+              })
+              .catch(function(){ go(null); });
+          }
+          check(0);
+        });
+    })
+    .catch(function(){ go(null); });
+})();
+</script>
+</body>
+</html>
